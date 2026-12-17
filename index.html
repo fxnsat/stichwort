@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stichwort</title>
+<!-- Vollbild ohne Browser-Leisten, wenn die Seite auf dem Home-Bildschirm liegt -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stichwort">
+<meta name="theme-color" content="#0d0d12">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Idee: ein schwarzer Spieltisch, vier grelle Buzzer-Flächen, in der Mitte ein Band mit der Kategorie */
+:root{
+  --ink:#0d0d12; --ink-2:#17171f; --paper:#f4f1ea; --line:rgba(244,241,234,.16); --muted:rgba(244,241,234,.62);
+  --p0:#ff4d4d; --p1:#ffd23f; --p2:#34e0c4; --p3:#a77bff;
+  --display:'Bungee','Arial Black',sans-serif; --body:'Rubik',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--paper);font-family:var(--body);font-size:17px;line-height:1.3;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--paper);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ========== EINSTELLUNGEN ========== -->
+<section id="setup">
+<style>
+#setup{height:100%;overflow-y:auto;padding:max(18px,env(safe-area-inset-top)) 16px 130px;max-width:560px;margin:0 auto}
+#setup h1{font-family:var(--display);font-weight:400;font-size:clamp(44px,15vw,72px);line-height:.92;margin:6px 0 8px;letter-spacing:.01em;background:linear-gradient(90deg,var(--p0),var(--p1) 40%,var(--p2) 70%,var(--p3));-webkit-background-clip:text;background-clip:text;color:transparent}
+#setup .lead{margin:0 0 6px;color:var(--muted);max-width:34ch}
+#setup h2{font-family:var(--display);font-weight:400;font-size:15px;letter-spacing:.08em;text-transform:uppercase;margin:26px 0 10px;color:var(--paper)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:none;border-radius:12px;padding:10px 16px;font-weight:700;font-size:16px;min-width:52px}
+.chip[aria-pressed="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.nrow{display:flex;align-items:center;gap:10px;margin-top:8px}
+.dot{width:26px;height:26px;border-radius:8px;flex:none}
+.nrow input,.addrow input{flex:1;min-width:0;background:var(--ink-2);border:2px solid var(--line);border-radius:12px;padding:12px 14px;-webkit-user-select:text;user-select:text}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink-2);border-radius:14px;padding:13px 14px;margin-top:8px}
+.toggle small{display:block;color:var(--muted);font-weight:500}
+.toggle input{width:24px;height:24px;accent-color:var(--p1);flex:none}
+.sub{color:var(--muted);margin:0 0 10px;font-size:15px}
+.addrow{display:flex;gap:8px}
+.btn{border:0;border-radius:14px;padding:13px 16px;font-weight:800;background:var(--ink-2);border:2px solid var(--line)}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--ink-2);border-radius:12px;padding:6px 6px 6px 14px;margin-top:8px}
+.crow span{overflow-wrap:anywhere}
+.x{width:38px;height:38px;border-radius:10px;border:0;background:none;color:var(--muted);font-size:18px}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px max(14px,env(safe-area-inset-bottom));background:linear-gradient(0deg,var(--ink) 65%,rgba(13,13,18,0));display:flex;gap:10px;max-width:560px;margin:0 auto}
+.go{flex:1;border:0;border-radius:16px;padding:18px 14px;background:var(--p1);color:var(--ink);font-family:var(--display);font-size:22px;letter-spacing:.02em}
+.go.alt{background:var(--paper)}
+.go:active{transform:translateY(2px)}
+</style>
+<h1>Stich&shy;wort</h1>
+<p class="lead">Alle gleichzeitig. Wer zuerst buzzert und richtig liegt, kriegt den Punkt.</p>
+
+<h2>Spieler</h2>
+<div class="seg" id="nSeg"></div>
+<div id="names"></div>
+
+<h2>Punkte bis zum Sieg</h2>
+<div class="seg" id="targetSeg"></div>
+
+<h2>Antwortzeit</h2>
+<div class="seg" id="timeSeg"></div>
+
+<h2>Optionen</h2>
+<label class="toggle"><span>Kategorie vorlesen</span><input type="checkbox" id="optVoice"></label>
+<label class="toggle"><span>Buchstaben von der App<small>Nur nötig, wenn ihr ohne echte Karten spielt.</small></span><input type="checkbox" id="optLetter"></label>
+<h2>Stimme</h2>
+<p class="sub">Bessere Stimmen lädst du am iPhone unter Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Deutsch.</p>
+<div class="nrow" id="voiceRow"><select id="voiceSel" aria-label="Stimme" style="flex:1;min-width:0;background:var(--ink-2);border:2px solid var(--line);border-radius:12px;padding:12px 14px;color:inherit;font:inherit"></select><button class="btn" id="voiceTest" type="button">Testen</button></div>
+
+<h2>Themen</h2>
+<p class="sub" id="katCount"></p>
+<div class="seg" id="tagChips"></div>
+
+<h2>Eigene Kategorien</h2>
+<form class="addrow" id="addCat"><input id="cText" type="text" maxlength="80" placeholder="z. B. Dinge, die man im Zug vergisst" autocomplete="off" aria-label="Eigene Kategorie"><button class="btn" type="submit">Neu</button></form>
+<div id="customList"></div>
+
+<div class="dock">
+  <button class="go alt" id="resume" hidden>Weiter</button>
+  <button class="go" id="start">Los geht's</button>
+</div>
+</section>
+
+<!-- ========== SPIEL ========== -->
+<section id="game" hidden>
+<style>
+#game{position:fixed;inset:0;background:var(--ink)}
+#zones{position:absolute;inset:0;display:grid;gap:8px;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));grid-template-rows:1fr 1fr}
+#zones.n2{grid-template-columns:1fr}
+#zones.n3,#zones.n4{grid-template-columns:1fr 1fr}
+#zones.n3 .zone:first-child{grid-column:1/-1}
+.zone{position:relative;border:0;border-radius:26px;background:var(--c);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:0 10px 18px;touch-action:manipulation;transition:filter .15s,opacity .15s,transform .1s;-webkit-user-select:none}
+.zone.flip{transform:rotate(180deg)}
+.zone:active:not(.dim):not(.locked){filter:brightness(1.15)}
+.zlabel{font-family:var(--display);font-size:clamp(30px,10vw,54px);line-height:1;letter-spacing:.02em;margin-bottom:6px;text-align:center}
+.zscore{font-family:var(--display);font-size:clamp(26px,7vw,40px);line-height:1;font-variant-numeric:tabular-nums;opacity:.85}
+.zname{font-weight:800;font-size:16px;letter-spacing:.04em;text-transform:uppercase;overflow-wrap:anywhere;text-align:center}
+.zone.dim{opacity:.22}
+.zone.locked{filter:grayscale(1) brightness(.55)}
+.zone.lit{animation:pop .35s ease-out;box-shadow:0 0 0 6px var(--paper),0 0 50px 8px var(--c)}
+.zone.flip.lit{animation:popflip .35s ease-out}
+@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes popflip{0%{transform:rotate(180deg) scale(.94)}60%{transform:rotate(180deg) scale(1.03)}100%{transform:rotate(180deg) scale(1)}}
+
+#band{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(calc(100% - 28px),440px);background:var(--ink);border:4px solid var(--bc,var(--paper));border-radius:26px;padding:6px 14px;display:flex;flex-direction:column;align-items:stretch;z-index:3;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.cat{font-weight:800;font-size:clamp(19px,5.6vw,26px);line-height:1.1;text-align:center;text-wrap:balance;padding:10px 6px;min-height:3.2em;display:flex;align-items:center;justify-content:center}
+.cat.up{transform:rotate(180deg)}
+.mid{border-top:2px dashed var(--line);border-bottom:2px dashed var(--line);padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:92px;justify-content:center}
+.mid .big{font-family:var(--display);font-size:22px;letter-spacing:.02em;text-align:center}
+.mid .hint{color:var(--muted);font-size:15px;text-align:center}
+.mid .letter{font-family:var(--display);font-size:34px;line-height:1;color:var(--p1)}
+.mid .letter:empty{display:none}
+.drawbtn{width:100%;border:0;border-radius:16px;padding:15px;background:var(--p1);color:var(--ink);font-family:var(--display);font-size:22px;letter-spacing:.02em}
+.drawbtn:active{transform:translateY(2px)}
+.bar{width:100%;height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--bc,var(--p1));border-radius:6px}
+.judge{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.judge button{border:0;border-radius:14px;padding:14px 8px;font-family:var(--display);font-size:18px}
+.judge .ok{background:var(--p2);color:var(--ink)}
+.judge .bad{background:var(--p0);color:var(--ink)}
+.menu{position:absolute;left:50%;transform:translateX(-50%);bottom:-15px;background:var(--ink);border:2px solid var(--line);color:var(--muted);border-radius:999px;padding:4px 14px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+</style>
+<div id="zones"></div>
+<div id="band" aria-live="polite">
+  <div class="cat up" id="catUp"></div>
+  <div class="mid">
+    <div class="blk" data-for="ready result">
+      <div class="big" id="msg" style="margin-bottom:8px"></div>
+      <button class="drawbtn" id="draw">Karte ziehen</button>
+    </div>
+    <div class="blk" data-for="armed">
+      <div class="letter" id="letter"></div>
+      <div class="big">Buzzern!</div>
+      <div class="hint">Wer zuerst tippt, antwortet.</div>
+    </div>
+    <div class="blk" data-for="buzzed" style="width:100%;display:flex;flex-direction:column;gap:8px">
+      <div class="big" id="who"></div>
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="judge"><button class="ok" id="ok">Richtig</button><button class="bad" id="bad">Falsch</button></div>
+    </div>
+    <div class="blk" data-for="over">
+      <div class="big" id="winner" style="margin-bottom:8px"></div>
+      <button class="drawbtn" id="again">Neues Spiel</button>
+    </div>
+  </div>
+  <div class="cat" id="catDown"></div>
+  <button class="menu" id="menuBtn">Menü</button>
+</div>
+</section>
+
+<script>
+(function(){
+  // ---------- Daten ----------
+  var COLORS=['#ff4d4d','#ffd23f','#34e0c4','#a77bff'];
+  var TAGNAMES={alltag:'Alltag',party:'Party',essen:'Essen',studi:'Studium',auto:'Auto',freizeit:'Freizeit'};
+  var DATA={
+    alltag:['Was man im Supermarkt findet','Dinge im Badezimmer','Was man im Rucksack dabeihat','Gegenstände in der Küche','Berufe','Tiere im Zoo','Städte in Deutschland','Länder in Europa','Dinge, die man im Urlaub einpackt','Sportarten','Dinge auf einem Schreibtisch','Was man im Keller findet','Kleidungsstücke','Dinge im Garten','Haushaltsgeräte','Verkehrsmittel','Obstsorten','Gemüsesorten','Getränke','Dinge im Wohnzimmer','Musikinstrumente','Dinge im Flugzeug','Werkzeuge','Dinge am Strand','Dinge, die rund sind','Dinge, die man aufladen muss','Dinge, die ein Handy kann','Dinge, die nerven','Dinge, vor denen man Angst hat','Dinge im Schwimmbad'],
+    party:['Dafür kommt man ins Gefängnis','Dinge, die man auf einer Party macht','Ausreden fürs Zuspätkommen','Dinge, die man in der Öffentlichkeit lieber lässt','Dinge, die man heimlich macht','Was man nach zu viel Alkohol bereut','Dinge, die man beim ersten Date nicht sagt','Dinge, die einem peinlich sind','Was man bei einem Kater braucht','Dinge, die man nicht zum Chef sagt','Was man heimlich im Supermarkt probiert','Dinge in einem Club','Trinkspiele','Dinge, die man an der Tankstelle kauft','Gründe für eine Trennung','Dafür bekommt man ein Knöllchen','Dinge, die man klaut','Dinge, die man auf Festivals dabeihat','Berühmte Paare','Schimpfwörter','Dinge, die man beim Camping braucht','Dinge, die man im Rausch tut'],
+    essen:['Pizzabeläge','Eissorten','Brotaufstriche und Belag','Gerichte mit Kartoffeln','Süßigkeiten','Gewürze','Fast-Food-Ketten','Dinge, die man grillt','Was man zum Frühstück isst','Käsesorten','Nudelsorten','Zutaten für einen Burger','Snacks für den Filmabend','Cocktails','Biersorten und Biermarken','Soßen','Was es in der Mensa gibt'],
+    studi:['Dinge, die man in der Klausurenphase braucht','Studiengänge','Ausreden, warum die Hausarbeit fehlt','Dinge in einer WG','Dinge, die man in der Vorlesung macht','Dinge in der Bibliothek','Nebenjobs für Studenten','Orte in der Uni','Dinge, die man im Hörsaal vergisst','Dinge, die man im Praktikum macht'],
+    auto:['Automarken','Dinge, die am Auto kaputtgehen','Dinge im Handschuhfach','Was man auf der Autobahn sieht','Teile eines Autos','Dinge, die man im Auto liegen lässt'],
+    freizeit:['Serien auf Netflix','Videospiele','Dinge, die man bei TikTok sieht','Superhelden','Dinge auf einem Konzert','Dinge im Fitnessstudio','Fitnessgeräte','Dinge, die man zum Zocken braucht','Brettspiele','Hobbys']
+  };
+  var LETTERS='AAABBCDDEEEFGGHHIJKLLMMNNOOPRRSSSTTUVWZ'.split('');
+
+  // ---------- Zustand ----------
+  var defaults={n:2,names:['Rot','Gelb','Mint','Violett'],target:10,answerTime:8,voice:true,voiceName:'',letter:false,tags:Object.keys(TAGNAMES),custom:[],scores:[0,0,0,0],inGame:false};
+  var S=JSON.parse(JSON.stringify(defaults));
+  var phase='ready',locked=[false,false,false,false],buzzer=-1,used={},ac=null,tInt=null,round=0;
+  var $=function(id){return document.getElementById(id)};
+
+  function save(){try{localStorage.setItem('stichwort-v2',JSON.stringify(S))}catch(e){}}
+  function nm(i){return (S.names[i]||'').trim()||('Spieler '+(i+1))}
+
+  // ---------- Ton ----------
+  function ensureAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+  function tone(f,d,type,t0,vol){
+    try{
+      ensureAudio();if(!ac)return;
+      var o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.value=f;o.connect(g);g.connect(ac.destination);
+      var t=ac.currentTime+(t0||0);g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.start(t);o.stop(t+d+.02);
+    }catch(e){}
+  }
+  function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+  try{window.speechSynthesis&&speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){renderSetup()}}catch(e){}
+  function germanVoices(){try{return speechSynthesis.getVoices().filter(function(v){return /^de/i.test(v.lang)})}catch(e){return []}}
+  function germanVoice(){
+    var vs=germanVoices();
+    if(!vs.length)return null;
+    if(S.voiceName){var sel=vs.filter(function(v){return v.name===S.voiceName})[0];if(sel)return sel}
+    var pref=vs.filter(function(v){return /premium|enhanced|erweitert/i.test(v.name)});
+    return pref[0]||vs.filter(function(v){return /de[-_]DE/i.test(v.lang)})[0]||vs[0];
+  }
+  function speak(text,force){
+    if((!S.voice&&!force)||!('speechSynthesis' in window))return Promise.resolve();
+    return new Promise(function(res){
+      try{
+        var u=new SpeechSynthesisUtterance(text),v=germanVoice();
+        if(v)u.voice=v;u.lang=(v&&v.lang)||'de-DE';u.rate=1.02;u.onend=res;u.onerror=res;
+        speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(res,9000);
+      }catch(e){res()}
+    });
+  }
+  function stopSpeech(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
+
+  // ---------- Kategorien ----------
+  function pool(){var out=[];S.tags.forEach(function(t){(DATA[t]||[]).forEach(function(x){out.push(x)})});S.custom.forEach(function(x){out.push(x)});return out}
+
+  // ---------- Setup ----------
+  function seg(id,vals,cur,fmt,on){
+    var box=$(id);box.innerHTML='';
+    vals.forEach(function(v){
+      var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=fmt(v);
+      b.setAttribute('aria-pressed',v===cur?'true':'false');b.onclick=function(){on(v)};box.appendChild(b);
+    });
+  }
+  function renderSetup(){
+    seg('nSeg',[2,3,4],S.n,function(v){return v+' Spieler'},function(v){S.n=v;save();renderSetup()});
+    seg('targetSeg',[5,10,15,0],S.target,function(v){return v?v:'Endlos'},function(v){S.target=v;save();renderSetup()});
+    seg('timeSeg',[5,8,12],S.answerTime,function(v){return v+' s'},function(v){S.answerTime=v;save();renderSetup()});
+    var vsel=$('voiceSel');vsel.innerHTML='';
+    var gv=germanVoices();
+    var auto=document.createElement('option');auto.value='';auto.textContent='Automatisch';vsel.appendChild(auto);
+    gv.forEach(function(v){var o=document.createElement('option');o.value=v.name;o.textContent=v.name+(v.localService===false?' (online)':'');vsel.appendChild(o)});
+    vsel.value=S.voiceName||'';
+    $('voiceRow').hidden=!gv.length;
+    var nb=$('names');nb.innerHTML='';
+    for(var i=0;i<S.n;i++)(function(i){
+      var r=document.createElement('div');r.className='nrow';
+      var d=document.createElement('span');d.className='dot';d.style.background=COLORS[i];
+      var inp=document.createElement('input');inp.type='text';inp.maxLength=14;inp.value=S.names[i];inp.setAttribute('aria-label','Name von Spieler '+(i+1));inp.autocomplete='off';
+      inp.oninput=function(){S.names[i]=inp.value;save()};
+      r.appendChild(d);r.appendChild(inp);nb.appendChild(r);
+    })(i);
+    $('optVoice').checked=!!S.voice;$('optLetter').checked=!!S.letter;
+    var tb=$('tagChips');tb.innerHTML='';
+    Object.keys(TAGNAMES).forEach(function(t){
+      var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=TAGNAMES[t];
+      b.setAttribute('aria-pressed',S.tags.indexOf(t)>-1?'true':'false');
+      b.onclick=function(){var k=S.tags.indexOf(t);if(k>-1){if(S.tags.length>1||S.custom.length)S.tags.splice(k,1)}else S.tags.push(t);save();renderSetup()};
+      tb.appendChild(b);
+    });
+    $('katCount').textContent=pool().length+' Kategorien im Stapel.';
+    var cl=$('customList');cl.innerHTML='';
+    S.custom.forEach(function(c,i){
+      var r=document.createElement('div');r.className='crow';
+      var s=document.createElement('span');s.textContent=c;
+      var x=document.createElement('button');x.className='x';x.textContent='✕';x.setAttribute('aria-label','Kategorie entfernen');
+      x.onclick=function(){S.custom.splice(i,1);save();renderSetup()};
+      r.appendChild(s);r.appendChild(x);cl.appendChild(r);
+    });
+    $('resume').hidden=!S.inGame;
+  }
+  $('optVoice').addEventListener('change',function(e){S.voice=e.target.checked;save()});
+  $('voiceSel').addEventListener('change',function(e){S.voiceName=e.target.value;save()});
+  $('voiceTest').addEventListener('click',function(){speak('Dinge, die man im Badezimmer findet',true)});
+  $('optLetter').addEventListener('change',function(e){S.letter=e.target.checked;save()});
+  $('addCat').addEventListener('submit',function(e){e.preventDefault();var v=$('cText').value.trim();if(!v)return;S.custom.push(v);$('cText').value='';save();renderSetup()});
+
+  // ---------- Spiel ----------
+  function buildZones(){
+    var z=$('zones');z.innerHTML='';z.className='n'+S.n;
+    for(var i=0;i<S.n;i++)(function(i){
+      var b=document.createElement('button');b.type='button';b.className='zone';b.style.setProperty('--c',COLORS[i]);
+      // obere Reihe steht auf dem Kopf, damit die Gegenüber sie lesen können
+      var top=(S.n===2&&i===0)||(S.n===3&&i===0)||(S.n===4&&i<2);
+      if(top)b.classList.add('flip');
+      b.innerHTML='<div class="zlabel"></div><div class="zscore"></div><div class="zname"></div>';
+      b.addEventListener('pointerdown',function(e){e.preventDefault();buzz(i)});
+      b.addEventListener('keydown',function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();buzz(i)}});
+      z.appendChild(b);
+    })(i);
+  }
+  function render(){
+    var zs=$('zones').children;
+    for(var i=0;i<S.n;i++){
+      var z=zs[i];
+      z.classList.toggle('dim',phase==='buzzed'&&i!==buzzer);
+      z.classList.toggle('lit',phase==='buzzed'&&i===buzzer);
+      z.classList.toggle('locked',phase==='armed'&&locked[i]);
+      var lab='';
+      if(phase==='armed')lab=locked[i]?'Gesperrt':'BUZZ';
+      else if(phase==='buzzed'&&i===buzzer)lab='Du!';
+      z.querySelector('.zlabel').textContent=lab;
+      z.querySelector('.zscore').textContent=S.scores[i];
+      z.querySelector('.zname').textContent=nm(i);
+    }
+    document.querySelectorAll('.blk').forEach(function(b){b.hidden=b.dataset.for.split(' ').indexOf(phase)<0});
+    $('band').style.setProperty('--bc',phase==='buzzed'&&buzzer>-1?COLORS[buzzer]:'#f4f1ea');
+    if(phase==='buzzed')$('who').textContent=nm(buzzer)+' antwortet';
+    $('draw').textContent=phase==='result'?'Nächste Karte':'Karte ziehen';
+  }
+  function setCat(t){$('catUp').textContent=t;$('catDown').textContent=t}
+
+  function draw(){
+    ensureAudio();stopSpeech();clearInterval(tInt);
+    var all=pool();
+    if(!all.length){$('msg').textContent='Keine Kategorien gewählt.';return}
+    var left=all.filter(function(x){return !used[x]});if(!left.length){used={};left=all}
+    var pick=left[Math.floor(Math.random()*left.length)];used[pick]=true;
+    locked=[false,false,false,false];buzzer=-1;phase='armed';round++;
+    var L=S.letter?LETTERS[Math.floor(Math.random()*LETTERS.length)]:'';
+    $('letter').textContent=L?'Buchstabe '+L:'';
+    setCat(pick);render();
+    speak((L?'Buchstabe '+L+'. ':'')+pick);
+  }
+  function buzz(i){
+    if(phase!=='armed'||locked[i])return;
+    stopSpeech();ensureAudio();
+    phase='buzzed';buzzer=i;
+    tone(300+i*130,.28,'sawtooth');vib(60);
+    render();
+    var total=S.answerTime*1000,end=Date.now()+total,fill=$('barFill');
+    fill.style.width='100%';
+    clearInterval(tInt);
+    tInt=setInterval(function(){
+      var l=Math.max(0,end-Date.now());fill.style.width=(l/total*100)+'%';
+      if(l<=0){clearInterval(tInt);judge(false)}
+    },80);
+  }
+  function judge(ok){
+    if(phase!=='buzzed')return;
+    clearInterval(tInt);
+    if(ok){
+      S.scores[buzzer]++;
+      tone(523,.12,'square',0);tone(659,.12,'square',.12);tone(784,.3,'square',.24);vib([40,40,40]);
+      if(S.target&&S.scores[buzzer]>=S.target){
+        phase='over';$('winner').textContent=nm(buzzer)+' gewinnt!';setCat('Ende');S.inGame=false;
+      }else{
+        phase='result';$('msg').textContent='+1 für '+nm(buzzer);
+      }
+    }else{
+      tone(150,.5,'sawtooth');vib(200);
+      locked[buzzer]=true;
+      var open=0;for(var i=0;i<S.n;i++)if(!locked[i])open++;
+      if(open===0){phase='result';$('msg').textContent='Keiner wusste es';}
+      else phase='armed';
+    }
+    buzzer=phase==='armed'?-1:buzzer;
+    save();render();
+  }
+  $('draw').addEventListener('click',draw);
+  $('ok').addEventListener('click',function(){judge(true)});
+  $('bad').addEventListener('click',function(){judge(false)});
+
+  function showGame(){
+    $('setup').hidden=true;$('game').hidden=false;buildZones();
+    if(phase==='ready'){setCat('Bereit?')}
+    render();
+  }
+  function newGame(){
+    ensureAudio();
+    S.scores=[0,0,0,0];S.inGame=true;used={};phase='ready';locked=[false,false,false,false];buzzer=-1;
+    setCat('Bereit?');$('msg').textContent='';save();showGame();
+  }
+  function toSetup(){stopSpeech();clearInterval(tInt);$('game').hidden=true;$('setup').hidden=false;renderSetup()}
+  $('start').addEventListener('click',newGame);
+  $('again').addEventListener('click',newGame);
+  $('resume').addEventListener('click',function(){ensureAudio();showGame()});
+  $('menuBtn').addEventListener('click',function(){
+    if(phase==='buzzed'){clearInterval(tInt);phase='armed';buzzer=-1}
+    toSetup();
+  });
+
+  // ---------- Start ----------
+  var ls={};try{ls=JSON.parse(localStorage.getItem('stichwort-v2')||'{}')}catch(e){}
+  S=Object.assign({},defaults,ls);
+  delete S.engine;
+  renderSetup();
+})();
+</script>
+</body>
+</html>
