@@ -76,8 +76,9 @@ button,input{font:inherit;color:inherit}
 <label class="toggle"><span>Kategorie vorlesen</span><input type="checkbox" id="optVoice"></label>
 <label class="toggle"><span>Buchstaben von der App<small>Nur nötig, wenn ihr ohne echte Karten spielt.</small></span><input type="checkbox" id="optLetter"></label>
 <h2>Stimme</h2>
-<p class="sub">Bessere Stimmen lädst du am iPhone unter Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Deutsch.</p>
+<p class="sub">Die eingebauten Kategorien kommen als Aufnahme. Nur deine eigenen Kategorien liest die Handy-Stimme vor, die du hier auswählst.</p>
 <div class="nrow" id="voiceRow"><select id="voiceSel" aria-label="Stimme" style="flex:1;min-width:0;background:var(--ink-2);border:2px solid var(--line);border-radius:12px;padding:12px 14px;color:inherit;font:inherit"></select><button class="btn" id="voiceTest" type="button">Testen</button></div>
+<div class="nrow"><button class="btn" id="clipTest" type="button" style="flex:1">Aufnahme anhören</button></div>
 
 <h2>Themen</h2>
 <p class="sub" id="katCount"></p>
@@ -203,6 +204,22 @@ button,input{font:inherit;color:inherit}
     var pref=vs.filter(function(v){return /premium|enhanced|erweitert/i.test(v.name)});
     return pref[0]||vs.filter(function(v){return /de[-_]DE/i.test(v.lang)})[0]||vs[0];
   }
+  // Aufnahmen (audio/<slug>.m4a) für eingebaute Kategorien, sonst Handy-Stimme
+  var player=new Audio();player.preload='auto';
+  function slug(s){s=s.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss');return s.replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')}
+  function playClip(key){
+    return new Promise(function(res){
+      var done=false,fin=function(ok){if(!done){done=true;res(ok)}};
+      player.onended=function(){fin(true)};player.onerror=function(){fin(false)};
+      player.src='audio/'+key+'.m4a';
+      var p=player.play();if(p&&p.catch)p.catch(function(){fin(false)});
+      setTimeout(function(){fin(true)},9000);
+    });
+  }
+  function sayClip(key,text,force){
+    if(!S.voice&&!force)return Promise.resolve();
+    return playClip(key).then(function(ok){if(!ok)return speak(text,true)});
+  }
   function speak(text,force){
     if((!S.voice&&!force)||!('speechSynthesis' in window))return Promise.resolve();
     return new Promise(function(res){
@@ -213,7 +230,7 @@ button,input{font:inherit;color:inherit}
       }catch(e){res()}
     });
   }
-  function stopSpeech(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
+  function stopSpeech(){try{player.onended=null;player.onerror=null;player.pause()}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
 
   // ---------- Kategorien ----------
   function pool(){var out=[];S.tags.forEach(function(t){(DATA[t]||[]).forEach(function(x){out.push(x)})});S.custom.forEach(function(x){out.push(x)});return out}
@@ -265,7 +282,8 @@ button,input{font:inherit;color:inherit}
   }
   $('optVoice').addEventListener('change',function(e){S.voice=e.target.checked;save()});
   $('voiceSel').addEventListener('change',function(e){S.voiceName=e.target.value;save()});
-  $('voiceTest').addEventListener('click',function(){speak('Dinge, die man im Badezimmer findet',true)});
+  $('voiceTest').addEventListener('click',function(){speak('Das ist meine Handy-Stimme',true)});
+  $('clipTest').addEventListener('click',function(){sayClip('test','Dinge, die man im Badezimmer findet',true)});
   $('optLetter').addEventListener('change',function(e){S.letter=e.target.checked;save()});
   $('addCat').addEventListener('submit',function(e){e.preventDefault();var v=$('cText').value.trim();if(!v)return;S.custom.push(v);$('cText').value='';save();renderSetup()});
 
@@ -314,7 +332,7 @@ button,input{font:inherit;color:inherit}
     var L=S.letter?LETTERS[Math.floor(Math.random()*LETTERS.length)]:'';
     $('letter').textContent=L?'Buchstabe '+L:'';
     setCat(pick);render();
-    speak((L?'Buchstabe '+L+'. ':'')+pick);
+    (L?sayClip('buchstabe-'+L.toLowerCase(),'Buchstabe '+L):Promise.resolve()).then(function(){if(phase==='armed')return sayClip(slug(pick),pick)});
   }
   function buzz(i){
     if(phase!=='armed'||locked[i])return;
