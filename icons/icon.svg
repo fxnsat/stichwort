@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#0d0d12"/>
+  <!-- vier Buzzer-Flächen wie im Spiel -->
+  <rect x="36"  y="36"  width="214" height="214" rx="44" fill="#ff4d4d"/>
+  <rect x="262" y="36"  width="214" height="214" rx="44" fill="#ffd23f"/>
+  <rect x="36"  y="262" width="214" height="214" rx="44" fill="#34e0c4"/>
+  <rect x="262" y="262" width="214" height="214" rx="44" fill="#a77bff"/>
+  <!-- Kategorie-Karte in der Mitte -->
+  <rect x="116" y="146" width="280" height="220" rx="44" fill="#0d0d12" stroke="#f4f1ea" stroke-width="14"/>
+  <text x="256" y="312" text-anchor="middle" font-family="Arial Black, Helvetica Neue, sans-serif" font-weight="900" font-size="190" fill="#f4f1ea">S</text>
+</svg>
