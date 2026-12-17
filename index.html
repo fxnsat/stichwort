@@ -75,11 +75,6 @@ button,input{font:inherit;color:inherit}
 <h2>Optionen</h2>
 <label class="toggle"><span>Kategorie vorlesen</span><input type="checkbox" id="optVoice"></label>
 <label class="toggle"><span>Buchstaben von der App<small>Nur nötig, wenn ihr ohne echte Karten spielt.</small></span><input type="checkbox" id="optLetter"></label>
-<h2>Stimme</h2>
-<p class="sub">Die eingebauten Kategorien kommen als Aufnahme. Nur deine eigenen Kategorien liest die Handy-Stimme vor, die du hier auswählst.</p>
-<div class="nrow" id="voiceRow"><select id="voiceSel" aria-label="Stimme" style="flex:1;min-width:0;background:var(--ink-2);border:2px solid var(--line);border-radius:12px;padding:12px 14px;color:inherit;font:inherit"></select><button class="btn" id="voiceTest" type="button">Testen</button></div>
-<div class="nrow"><button class="btn" id="clipTest" type="button" style="flex:1">Aufnahme anhören</button></div>
-
 <h2>Themen</h2>
 <p class="sub" id="katCount"></p>
 <div class="seg" id="tagChips"></div>
@@ -177,7 +172,7 @@ button,input{font:inherit;color:inherit}
   var LETTERS='AAABBCDDEEEFGGHHIJKLLMMNNOOPRRSSSTTUVWZ'.split('');
 
   // ---------- Zustand ----------
-  var defaults={n:2,names:['Rot','Gelb','Mint','Violett'],target:10,answerTime:8,voice:true,voiceName:'',letter:false,tags:Object.keys(TAGNAMES),custom:[],scores:[0,0,0,0],inGame:false};
+  var defaults={n:2,names:['Rot','Gelb','Mint','Violett'],target:10,answerTime:8,voice:true,letter:false,tags:Object.keys(TAGNAMES),custom:[],scores:[0,0,0,0],inGame:false};
   var S=JSON.parse(JSON.stringify(defaults));
   var phase='ready',locked=[false,false,false,false],buzzer=-1,used={},ac=null,tInt=null,round=0;
   var $=function(id){return document.getElementById(id)};
@@ -200,7 +195,6 @@ button,input{font:inherit;color:inherit}
   function germanVoice(){
     var vs=germanVoices();
     if(!vs.length)return null;
-    if(S.voiceName){var sel=vs.filter(function(v){return v.name===S.voiceName})[0];if(sel)return sel}
     var pref=vs.filter(function(v){return /premium|enhanced|erweitert/i.test(v.name)});
     return pref[0]||vs.filter(function(v){return /de[-_]DE/i.test(v.lang)})[0]||vs[0];
   }
@@ -247,12 +241,6 @@ button,input{font:inherit;color:inherit}
     seg('nSeg',[2,3,4],S.n,function(v){return v+' Spieler'},function(v){S.n=v;save();renderSetup()});
     seg('targetSeg',[5,10,15,0],S.target,function(v){return v?v:'Endlos'},function(v){S.target=v;save();renderSetup()});
     seg('timeSeg',[5,8,12],S.answerTime,function(v){return v+' s'},function(v){S.answerTime=v;save();renderSetup()});
-    var vsel=$('voiceSel');vsel.innerHTML='';
-    var gv=germanVoices();
-    var auto=document.createElement('option');auto.value='';auto.textContent='Automatisch';vsel.appendChild(auto);
-    gv.forEach(function(v){var o=document.createElement('option');o.value=v.name;o.textContent=v.name+(v.localService===false?' (online)':'');vsel.appendChild(o)});
-    vsel.value=S.voiceName||'';
-    $('voiceRow').hidden=!gv.length;
     var nb=$('names');nb.innerHTML='';
     for(var i=0;i<S.n;i++)(function(i){
       var r=document.createElement('div');r.className='nrow';
@@ -281,9 +269,6 @@ button,input{font:inherit;color:inherit}
     $('resume').hidden=!S.inGame;
   }
   $('optVoice').addEventListener('change',function(e){S.voice=e.target.checked;save()});
-  $('voiceSel').addEventListener('change',function(e){S.voiceName=e.target.value;save()});
-  $('voiceTest').addEventListener('click',function(){speak('Das ist meine Handy-Stimme',true)});
-  $('clipTest').addEventListener('click',function(){sayClip('test','Dinge, die man im Badezimmer findet',true)});
   $('optLetter').addEventListener('change',function(e){S.letter=e.target.checked;save()});
   $('addCat').addEventListener('submit',function(e){e.preventDefault();var v=$('cText').value.trim();if(!v)return;S.custom.push(v);$('cText').value='';save();renderSetup()});
 
@@ -395,7 +380,7 @@ button,input{font:inherit;color:inherit}
   // ---------- Start ----------
   var ls={};try{ls=JSON.parse(localStorage.getItem('stichwort-v2')||'{}')}catch(e){}
   S=Object.assign({},defaults,ls);
-  delete S.engine;
+  delete S.engine;delete S.voiceName;
   renderSetup();
 })();
 </script>

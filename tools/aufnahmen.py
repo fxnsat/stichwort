@@ -11,7 +11,6 @@ def slug(s):
 items = {slug(c): c for c in cats}
 for L in 'ABCDEFGHIJKLMNOPRSTUVWZ':
     items['buchstabe-'+L.lower()] = 'Buchstabe '+L
-items['test'] = 'Dinge, die man im Badezimmer findet'
 os.makedirs('audio', exist_ok=True)
 n=0
 for k,t in items.items():
