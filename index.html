@@ -65,7 +65,11 @@ button,input{font:inherit;color:inherit}
 <h1>Stich&shy;wort</h1>
 <p class="lead">Alle gleichzeitig. Wer zuerst buzzert und richtig liegt, kriegt den Punkt.</p>
 
-<h2>Spieler</h2>
+<h2>Jeder mit eigenem Handy</h2>
+<p class="sub">Ein Handy öffnet den Raum und liegt in der Mitte, alle anderen buzzern auf ihrem eigenen Handy.</p>
+<div class="addrow"><button class="btn" id="mpHost" type="button" style="flex:1">Raum öffnen</button><button class="btn" id="mpJoin" type="button" style="flex:1">Beitreten</button></div>
+
+<h2>Ein Handy für alle</h2>
 <div class="seg" id="nSeg"></div>
 <div id="names"></div>
 
@@ -156,6 +160,112 @@ button,input{font:inherit;color:inherit}
   </div>
   <div class="cat" id="catDown"></div>
   <button class="menu" id="menuBtn">Menü</button>
+</div>
+</section>
+
+<!-- ========== MEHRERE HANDYS ========== -->
+<section id="mp" hidden>
+<style>
+#mp{position:fixed;inset:0;background:var(--ink);display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));overflow-y:auto}
+#mp .view{display:flex;flex-direction:column;gap:12px;flex:1;max-width:560px;width:100%;margin:0 auto}
+#mp .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#mp .back{border:2px solid var(--line);background:none;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#mp .codechip{font-family:var(--display);font-size:15px;letter-spacing:.12em;color:var(--muted)}
+#mp h2{font-family:var(--display);font-weight:400;font-size:15px;letter-spacing:.08em;text-transform:uppercase;margin:10px 0 0}
+#mp .code{font-family:var(--display);font-size:clamp(64px,24vw,110px);line-height:1;letter-spacing:.08em;text-align:center;background:linear-gradient(90deg,var(--p0),var(--p1) 40%,var(--p2) 70%,var(--p3));-webkit-background-clip:text;background-clip:text;color:transparent;margin:6px 0}
+#mp .center{text-align:center;color:var(--muted);margin:0}
+#mp .field{width:100%;background:var(--ink-2);border:2px solid var(--line);border-radius:14px;padding:14px;font-size:20px;-webkit-user-select:text;user-select:text}
+#mp .field.codein{font-family:var(--display);letter-spacing:.2em;text-transform:uppercase;text-align:center;font-size:30px}
+#mp .plist{display:flex;flex-direction:column;gap:8px}
+#mp .prow{display:flex;align-items:center;gap:10px;background:var(--ink-2);border-radius:14px;padding:10px 12px;font-weight:800}
+#mp .prow .pn{flex:1;overflow-wrap:anywhere}
+#mp .prow .ps{font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums}
+#mp .prow.off{opacity:.4}
+#mp .prow.hot{box-shadow:0 0 0 3px var(--paper)}
+#mp .prow.lock{opacity:.45}
+#mp .err{color:var(--p0);font-weight:700;text-align:center;min-height:1.3em;margin:0}
+#mp .spacer{flex:1}
+#mp .gobtn{border:0;border-radius:16px;padding:18px 14px;background:var(--p1);color:var(--ink);font-family:var(--display);font-size:22px;letter-spacing:.02em;width:100%}
+#mp .gobtn:disabled{opacity:.35}
+#mp .gobtn.alt{background:var(--paper)}
+#mp .gobtn:active{transform:translateY(2px)}
+/* Tisch-Ansicht */
+#mp .table{background:var(--ink);border:4px solid var(--bc,var(--paper));border-radius:26px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+#mp .hcat{font-weight:800;font-size:clamp(24px,7vw,34px);line-height:1.1;text-align:center;text-wrap:balance;min-height:2.4em;display:flex;align-items:center;justify-content:center}
+#mp .hletter{font-family:var(--display);font-size:34px;line-height:1;color:var(--p1);text-align:center}
+#mp .hletter:empty{display:none}
+#mp .hmsg{font-family:var(--display);font-size:22px;text-align:center}
+#mp .hint{color:var(--muted);font-size:15px;text-align:center}
+#mp .bar{width:100%;height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+#mp .bar i{display:block;height:100%;width:100%;background:var(--bc,var(--p1));border-radius:6px}
+#mp .judge{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#mp .judge button{border:0;border-radius:14px;padding:16px 8px;font-family:var(--display);font-size:18px;color:var(--ink)}
+#mp .judge .ok{background:var(--p2)}
+#mp .judge .bad{background:var(--p0)}
+/* Buzzer-Ansicht */
+#mp .buzzer{flex:1;min-height:260px;border:0;border-radius:30px;background:var(--c);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;touch-action:manipulation;transition:filter .15s,opacity .15s}
+#mp .buzzer.idle{opacity:.3}
+#mp .buzzer.lock{filter:grayscale(1) brightness(.55)}
+#mp .buzzer.me{box-shadow:0 0 0 6px var(--paper),0 0 60px 10px var(--c);animation:mpop .35s ease-out}
+#mp .buzzer:active:not(.idle):not(.lock){filter:brightness(1.15)}
+@keyframes mpop{0%{transform:scale(.95)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+#mp .blabel{font-family:var(--display);font-size:clamp(40px,15vw,80px);line-height:1;text-align:center}
+#mp .bsub{font-weight:800;font-size:18px;text-align:center;text-transform:uppercase;letter-spacing:.04em}
+#mp .ccat{font-weight:800;font-size:clamp(20px,6vw,28px);line-height:1.1;text-align:center;text-wrap:balance;min-height:2.3em;display:flex;align-items:center;justify-content:center;background:var(--ink-2);border-radius:20px;padding:10px 12px}
+#mp .hostbuzz{min-height:120px;flex:none}
+#mp .hostbuzz .blabel{font-size:42px}
+</style>
+
+<!-- Spielleiter: Raum -->
+<div class="view" id="hLobby" hidden>
+  <div class="top"><button class="back" data-leave>Zurück</button><span></span></div>
+  <p class="center">Raum-Code</p>
+  <div class="code" id="hCode">····</div>
+  <p class="center" id="hStatus">Raum wird geöffnet …</p>
+  <button class="gobtn alt" id="hShare">Link teilen</button>
+  <h2>Spieler</h2>
+  <div class="plist" id="hLobbyList"></div>
+  <label class="toggle"><span>Ich spiele auf diesem Handy mit<small>Dann bekommt dieses Handy auch einen Buzzer.</small></span><input type="checkbox" id="hPlays"></label>
+  <input class="field" id="hName" maxlength="14" placeholder="Dein Name" autocomplete="off" hidden>
+  <div class="spacer"></div>
+  <p class="err" id="hErr"></p>
+  <button class="gobtn" id="hStart" disabled>Spiel starten</button>
+</div>
+
+<!-- Spielleiter: Spiel -->
+<div class="view" id="hGame" hidden>
+  <div class="top"><button class="back" data-leave>Beenden</button><span class="codechip" id="hCodeSmall"></span></div>
+  <div class="table" id="hTable">
+    <div class="hletter" id="hLetter"></div>
+    <div class="hcat" id="hCat">Bereit?</div>
+    <div data-p="ready result"><div class="hmsg" id="hMsg" style="margin-bottom:8px"></div><button class="gobtn" id="hDraw">Karte ziehen</button></div>
+    <div data-p="armed"><div class="hmsg">Buzzern!</div><div class="hint">Wer zuerst auf seinem Handy tippt, antwortet.</div></div>
+    <div data-p="buzzed" style="display:flex;flex-direction:column;gap:10px"><div class="hmsg" id="hWho"></div><div class="bar"><i id="hBar"></i></div><div class="judge"><button class="ok" id="hOk">Richtig</button><button class="bad" id="hBad">Falsch</button></div></div>
+    <div data-p="over"><div class="hmsg" id="hWinner" style="margin-bottom:8px"></div><button class="gobtn" id="hAgain">Neues Spiel</button></div>
+  </div>
+  <div class="plist" id="hScores"></div>
+  <div class="spacer"></div>
+  <button class="buzzer hostbuzz" id="hBuzz" hidden><div class="blabel">BUZZ</div></button>
+</div>
+
+<!-- Mitspieler: Beitreten -->
+<div class="view" id="cJoin" hidden>
+  <div class="top"><button class="back" data-leave>Zurück</button><span></span></div>
+  <h2>Raum-Code</h2>
+  <input class="field codein" id="cCode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+  <h2>Dein Name</h2>
+  <input class="field" id="cName" maxlength="14" autocomplete="off" placeholder="z. B. Finn">
+  <p class="err" id="cErr"></p>
+  <div class="spacer"></div>
+  <button class="gobtn" id="cGo">Beitreten</button>
+</div>
+
+<!-- Mitspieler: Buzzer -->
+<div class="view" id="cPlay" hidden>
+  <div class="top"><button class="back" data-leave>Verlassen</button><span class="codechip" id="cInfo"></span></div>
+  <div class="ccat" id="cCat">Warte auf die erste Karte …</div>
+  <div class="bar" id="cBarBox" style="visibility:hidden"><i id="cBar"></i></div>
+  <button class="buzzer idle" id="cBuzz"><div class="blabel" id="cLabel">…</div><div class="bsub" id="cSub"></div></button>
 </div>
 </section>
 
@@ -382,6 +492,9 @@ button,input{font:inherit;color:inherit}
     toSetup();
   });
 
+  // Schnittstelle für den Modus „Mehrere Handys“ (mehr.js)
+  window.SW={S:function(){return S},save:save,pool:pool,sayClip:sayClip,slug:slug,stopSpeech:stopSpeech,tone:tone,vib:vib,ensureAudio:ensureAudio,LETTERS:LETTERS,toSetup:toSetup};
+
   // ---------- Start ----------
   var ls={};try{ls=JSON.parse(localStorage.getItem('stichwort-v2')||'{}')}catch(e){}
   S=Object.assign({},defaults,ls);
@@ -390,5 +503,6 @@ button,input{font:inherit;color:inherit}
   renderSetup();
 })();
 </script>
+<script src="mehr.js"></script>
 </body>
 </html>
